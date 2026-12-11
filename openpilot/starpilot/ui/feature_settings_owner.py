@@ -384,6 +384,10 @@ class FeatureSettingsOwner:
     from openpilot.starpilot.car.subaru.sng_settings import capability
     return capability(self)
 
+  def _fisker_capability(self):
+    from openpilot.starpilot.car.fisker.ui_settings import capability
+    return capability(self)
+
   def _gm_stop_capability(self, key: str) -> tuple | None:
     from opendbc.car.gm.values import CAR
     from openpilot.starpilot.vehicle_selection import read_selection
@@ -926,6 +930,7 @@ class FeatureSettingsOwner:
           self._mqb_cluster_takeover_capability() is not None or self._pedal_setup_capability() is not None or
           self.subaru_smoothing.capability() is not None or
           self._subaru_avh_capability() is not None or self._subaru_startup_capability() is not None or self._subaru_sng_capability() is not None or
+          self._fisker_capability() is not None or
           hyundai_software_cruise.capability(self) is not None or stock_slc_settings.capability(self) is not None or
           subaru_software_cruise.capability(self) is not None or
           self._gm_stop_capability("VoltSNG") is not None or
@@ -1450,6 +1455,9 @@ class FeatureSettingsOwner:
     if key == "SubaruSNG":
       from openpilot.starpilot.car.subaru.sng_settings import apply
       return apply(self, request)
+    from openpilot.starpilot.car.fisker import ui_settings as fisker_settings
+    if key in fisker_settings.KEYS:
+      return fisker_settings.apply(self, request)
     if key == "RedneckCruise":
       return hyundai_software_cruise.apply(self, request)
     if key == "SLCCruiseAdjustments":

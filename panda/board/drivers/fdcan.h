@@ -203,6 +203,8 @@ static void can_rx(uint8_t can_number) {
 
     // forwarding
     CANPacket_t to_send;
+    bool forward = false;
+    bool rx_hooked = false;
     #ifdef ALLOW_DEBUG
     bool replaced = false;
     #endif
@@ -237,6 +239,22 @@ static void can_rx(uint8_t can_number) {
       #ifdef ALLOW_DEBUG
       }
       #endif
+      forward = true;
+      // Fisker: the safety mode may rewrite the forwarded payload or drop it (fwd_modify), after its rx hook
+      // has seen the received frame, so the transport checksum below is set after it
+      #ifdef STM32H7
+      mpu_safety_open();
+      #endif
+      if (safety_has_fwd_modify_hook()) {
+        safety_rx_invalid += safety_rx_hook(&to_push) ? 0U : 1U;
+        rx_hooked = true;
+        forward = safety_fwd_modify_hook(&to_send);
+      }
+      #ifdef STM32H7
+      mpu_safety_close();
+      #endif
+    }
+    if (forward) {
       can_set_checksum(&to_send);
       can_send(&to_send, bus_fwd_num, true);
       can_health[can_number].total_fwd_cnt += 1U;
@@ -246,15 +264,15 @@ static void can_rx(uint8_t can_number) {
     body_can_rx(&to_push);
     #endif
 
-    #ifdef STM32H7
-
-    mpu_safety_open();
-
-    #endif
-    safety_rx_invalid += safety_rx_hook(&to_push) ? 0U : 1U;
-    #ifdef STM32H7
-    mpu_safety_close();
-    #endif
+    if (!rx_hooked) {
+      #ifdef STM32H7
+      mpu_safety_open();
+      #endif
+      safety_rx_invalid += safety_rx_hook(&to_push) ? 0U : 1U;
+      #ifdef STM32H7
+      mpu_safety_close();
+      #endif
+    }
     ignition_can_hook(&to_push);
 
     led_set(LED_BLUE, true);

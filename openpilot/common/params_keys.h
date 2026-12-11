@@ -34,6 +34,18 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"RemoteStartBootsComma", {PERSISTENT, BOOL, "0"}},
     {"HKGRemoteStartBootsComma", {PERSISTENT, BOOL, "0"}},
     {"IgnoreIgnitionLine", {PERSISTENT, BOOL, "0"}},
+    // Fisker Ocean (opendbc/car/fisker/settings.py, openpilot/starpilot/car/fisker)
+    {"FiskerACCAutoSpeed", {PERSISTENT, BOOL, "1"}},
+    {"FiskerACCTerrain", {PERSISTENT, BOOL, "0"}},
+    {"FiskerAdasAuto", {PERSISTENT, BOOL, "1"}},  // the three ADASIS META settings below follow the GPS country
+    {"FiskerAdasAutoCountry", {PERSISTENT, STRING}},  // the country FiskerAdasAuto went by at the last car start
+    {"FiskerBasicCruise", {PERSISTENT, BOOL, "0"}},  // VCU basic cruise engages too (no ACC coded)
+    {"FiskerCountryCode", {PERSISTENT, INT, "0"}},  // ADASIS META country to the ADAS (ISO 3166-1 numeric); 0 = the ICC's
+    {"FiskerLateralType", {PERSISTENT, BOOL, "0"}},  // 0 = LKA (Typ=1), 1 = LCA/TJA (Typ=3)
+    {"FiskerOverrideTorque", {PERSISTENT, FLOAT, "2.0"}},  // driver-takeover torque (Nm), live; 6.5 = the EPS's own
+    {"FiskerSpeedLimitUnit", {PERSISTENT, INT, "0"}},  // sign unit to the ADAS: 0 dash, 1 mph, 2 km/h, 3 the ICC's
+    {"FiskerStopAssist", {PERSISTENT, BOOL, "0"}},  // lower the car's own ACC request for a predicted stop
+    {"FiskerTrafficSide", {PERSISTENT, INT, "0"}},  // traffic side to the ADAS: 0 the ICC's, 1 left, 2 right
     {"TeslaWakeOnCAN", {PERSISTENT, BOOL, "0"}},
     {"DeveloperUI", {PERSISTENT, BOOL, "0"}},
     {"SettingsAdvanced", {PERSISTENT, BOOL, "0"}},

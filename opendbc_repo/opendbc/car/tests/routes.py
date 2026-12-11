@@ -1,6 +1,7 @@
 from typing import NamedTuple
 
 from opendbc.car.chrysler.values import CAR as CHRYSLER
+from opendbc.car.fisker.values import CAR as FISKER
 from opendbc.car.gm.values import CAR as GM
 from opendbc.car.ford.values import CAR as FORD
 from opendbc.car.honda.values import CAR as HONDA
@@ -40,6 +41,7 @@ unrecorded_route_gaps = {
 # FIXME: add routes for these cars
 non_tested_cars = [
   MOCK.MOCK,
+  FISKER.FISKER_OCEAN,  # single-model port; no shareable comma route
   GM.CHEVROLET_SUBURBAN,
   HYUNDAI.HYUNDAI_PALISADE_2023,
   HYUNDAI.HYUNDAI_IONIQ_5_PE,

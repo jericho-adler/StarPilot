@@ -40,6 +40,7 @@
 #define SAFETY_MG 38U
 #define SAFETY_TESLA_PREAP 39U
 #define SAFETY_LEAPMOTOR 40U
+#define SAFETY_FISKER 41U
 
 #define GET_BIT(msg, b) ((bool)!!(((msg)->data[((b) / 8U)] >> ((b) % 8U)) & 0x1U))
 #define GET_FLAG(value, mask) (((value) & (mask)) == (mask))
@@ -235,6 +236,9 @@ typedef bool (*fwd_hook)(int bus_num, int addr);      // returns true if the mes
 
 typedef bool (*fwd_packet_hook)(const CANPacket_t *msg);
 typedef void (*fwd_output_hook)(const CANPacket_t *msg, CANPacket_t *output, bool *replaced);
+// Optional: called on a packet the fwd hooks allowed, just before it is sent. The mode may rewrite
+// to_send->data in place (same addr, len and bus). Returns false to drop the forward entirely.
+typedef bool (*fwd_modify_hook)(CANPacket_t *to_send);
 
 typedef struct {
   safety_hook_init init;
@@ -248,6 +252,7 @@ typedef struct {
   compute_checksum_t compute_checksum;
   get_counter_t get_counter;
   get_quality_flag_valid_t get_quality_flag_valid;
+  fwd_modify_hook fwd_modify;  // optional; NULL = forward unchanged (Fisker)
 } safety_hooks;
 
 bool safety_rx_hook(const CANPacket_t *msg);
@@ -377,6 +382,8 @@ extern safety_config current_safety_config;
 
 int safety_fwd_hook(int bus_num, int addr);
 int safety_fwd_packet_hook(const CANPacket_t *msg);
+bool safety_has_fwd_modify_hook(void);
+bool safety_fwd_modify_hook(CANPacket_t *to_send);  // returns false to drop the forward
 bool safety_uses_forward_transform(const CANPacket_t *msg);
 int safety_fwd_output_hook(const CANPacket_t *msg, CANPacket_t *output, bool *replaced);
 int set_safety_hooks(uint16_t mode, uint16_t param);
@@ -387,6 +394,7 @@ extern const safety_hooks chrysler_cusw_hooks;
 extern const safety_hooks elm327_hooks;
 extern const safety_hooks nooutput_hooks;
 extern const safety_hooks alloutput_hooks;
+extern const safety_hooks fisker_hooks;
 extern const safety_hooks ford_hooks;
 extern const safety_hooks gm_hooks;
 extern const safety_hooks honda_nidec_hooks;

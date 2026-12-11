@@ -36,6 +36,7 @@
 #include "opendbc/safety/modes/byd.h"
 #include "opendbc/safety/modes/leapmotor.h"
 #include "opendbc/safety/modes/hyundai_canfd.h"
+#include "opendbc/safety/modes/fisker.h"
 
 uint32_t GET_BYTES_LE(const CANPacket_t *msg, int start, int len) {
   uint32_t ret = 0U;
@@ -367,6 +368,21 @@ int safety_fwd_packet_hook(const CANPacket_t *msg) {
   return destination_bus;
 }
 
+bool safety_has_fwd_modify_hook(void) {
+  return current_hooks->fwd_modify != NULL;
+}
+
+// Called on a packet the fwd hooks allowed to forward, just before it is sent on the destination bus.
+// A safety mode may rewrite to_send->data in place (same addr, len and bus); returning false drops the
+// forward. Without the hook the packet is forwarded unchanged.
+bool safety_fwd_modify_hook(CANPacket_t *to_send) {
+  bool emit = true;
+  if (current_hooks->fwd_modify != NULL) {
+    emit = current_hooks->fwd_modify(to_send);
+  }
+  return emit;
+}
+
 #if !defined(STM32F4) && (defined(ALLOW_DEBUG) || !defined(STM32H7))
 bool safety_uses_forward_transform(const CANPacket_t *msg) {
 #ifdef ALLOW_DEBUG
@@ -486,6 +502,7 @@ int set_safety_hooks(uint16_t mode, uint16_t param) {
     {SAFETY_TESLA_PREAP, &tesla_preap_hooks},
     {SAFETY_VOLVO, &volvo_dispatch_hooks},
     {SAFETY_HYUNDAI_CANFD, &hyundai_canfd_hooks},
+    {SAFETY_FISKER, &fisker_hooks},
 #ifdef ALLOW_DEBUG
     {SAFETY_MG, &mg_hooks},
     {SAFETY_CHRYSLER_CUSW, &chrysler_cusw_hooks},

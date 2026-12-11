@@ -4,6 +4,10 @@
 
 [dirwin31](https://github.com/dirwin31/StarPilotAndroid) developed the Android companion and contributed StarPort setup, wireless adapter compatibility, connectivity fixes and diagnostics ([PR #273](https://github.com/StarPilotHQ/StarPilot/pull/273)). [natehuby76](https://github.com/natehuby76/StarPilotBT) developed the iOS companion and contributed Galaxy Bluetooth pairing, local Wi-Fi discovery and UI fixes, including the C4 menu reset ([PR #246](https://github.com/StarPilotHQ/StarPilot/pull/246)). Their work helped make phone integration and everyday use more reliable. The apps are maintained separately under their respective licenses.
 
+## Fisker Ocean
+
+The Fisker Ocean port (`opendbc_repo/opendbc/car/fisker`, `opendbc_repo/opendbc/safety/modes/fisker.h`, the panda `fwd_modify` forward hook and CAN ignition, and `openpilot/starpilot/car/fisker`) is ported from the community sunnypilot port in [jericho-adler/sunnypilot](https://github.com/jericho-adler/sunnypilot) `fisker` (`312a274a`), [jericho-adler/opendbc](https://github.com/jericho-adler/opendbc) `fisker` (`2481aaec`) and [jericho-adler/panda](https://github.com/jericho-adler/panda) `fisker` (`a7920168`). That work is by Majd Srour (jos-technion), duncan999007, Ben Kay (benkayuk), moistpope and Guillaume Sornin-Eniona, with steering-handover fixes first made on a StarPilot base by 40six. Their authorship remains in the upstream history; they do not maintain or endorse this port. See [FISKER_OCEAN.md](FISKER_OCEAN.md).
+
 ## Toyota dashboard distance sync
 
 Thanks to **wasabikoi** for demonstrating and proposing Toyota dashboard distance sync on the RAV4 Prime. StarPilot's implementation adapts the mapping in [phanja's cobpilots commit](https://github.com/phanja/cobpilots/commit/ded0927fda23c73261bca4e85bead21bd5086a7d).

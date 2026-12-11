@@ -22,6 +22,7 @@ BOOL_DEFAULTS = {
   "ToyotaDashDistanceSync": False,
   "ToyotaEnhancedBsm": False,
   "SubaruSNG": False,
+  "FiskerBasicCruise": False, "FiskerACCAutoSpeed": True, "FiskerACCTerrain": False, "FiskerAdasAuto": True, "FiskerLateralType": False,
   "SubaruRedneckCruise": False,
   "RedneckCruise": False,
   "ReverseCruise": False, "ToyotaAutoHold": False, "SNGHack": False, "JeepBrakeHold": False, "VoltSNG": False, "GMAutoHold": False, "VoltOnePedalMode": False,

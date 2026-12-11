@@ -164,6 +164,8 @@ def vehicle_rows(self, *, parked, configurable, system_long) -> list[FeatureRow]
     row = self._bool_row("SubaruSNG", "Stop-and-Go Assistance", parked and self.authority("parked_preferences"),
                          "Assists lead departure and standstill hold with factory ACC. Applies after the next startup.")
     rows.append(replace(row, available=row.available and self._readable("SubaruSNG"), capability=subaru_sng_capability))
+  from openpilot.starpilot.car.fisker import ui_settings as fisker_settings
+  rows.extend(fisker_settings.rows(self, parked))
   rows.extend(hyundai_software_cruise.rows(self, parked))
   rows.extend(stock_slc_settings.rows(self, parked))
   rows.extend(subaru_software_cruise.rows(self, parked))

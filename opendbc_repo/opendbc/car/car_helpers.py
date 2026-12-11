@@ -28,6 +28,7 @@ from opendbc.car.rivian.discovery import normal_bus0_topology as rivian_normal_b
 from opendbc.car.subaru.discovery import normal_bus_topology as subaru_normal_bus_topology
 from opendbc.car.tesla.discovery import normal_bus0_topology as tesla_normal_bus0_topology
 from opendbc.car.volkswagen.discovery import golf_normal_bus_topology
+from opendbc.car.fisker.detect import fisker_on_bus
 from opendbc.car.volkswagen.values import CAR as VOLKSWAGEN
 from opendbc.car.values import BRANDS
 from opendbc.car.vin import get_vin, is_valid_vin, VIN_UNKNOWN
@@ -145,10 +146,18 @@ def fingerprint(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_mu
     normal_bus_packets.extend(packets)
     return packets
 
+  fw_cached = (cached_params is not None and cached_params.brand != "mock" and len(cached_params.carFw) > 0 and
+               ((is_valid_vin(cached_params.carVin) and cached_params.carVin != VIN_UNKNOWN) or bool(os.environ.get("REPLAY"))) and
+               not disable_fw_cache)
+
+  # Fisker Ocean: identified by its CAN fingerprint alone, with nothing to FW query, so skip the query when bus 0 is an Ocean's
+  if not skip_fw_query and not fw_cached and (fixed_fingerprint.startswith("FISKER_") or fisker_on_bus(can_recv)):
+    carlog.warning("Fisker Ocean on the bus, skipping the FW query")
+    skip_fw_query = True
+
   start_time = time.monotonic()
   if not skip_fw_query:
-    if cached_params is not None and cached_params.brand != "mock" and len(cached_params.carFw) > 0 and \
-       ((is_valid_vin(cached_params.carVin) and cached_params.carVin != VIN_UNKNOWN) or os.environ.get("REPLAY")) and not disable_fw_cache:
+    if fw_cached:
       carlog.warning("Using cached CarParams")
       vin_rx_addr, vin_rx_bus, vin = -1, -1, cached_params.carVin
       car_fw = list(cached_params.carFw)

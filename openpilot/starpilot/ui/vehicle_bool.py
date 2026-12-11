@@ -6,7 +6,8 @@ VEHICLE_BOOL_KEYS = frozenset((MUTE_CLUSTER_TAKEOVER, "KonaRadarTesting", "Alpha
                               "SubaruRedneckCruise", "RedneckCruise", "SLCCruiseAdjustments", "ToyotaEnhancedBsm", "ToyotaDashDistanceSync",
                               "GMPedalLongitudinal", "DisableOpenpilotLongitudinal", "LongPitch", "VoltSNG", "SNGHack", "GMAutoHold", "VoltOnePedalMode",
                               "TeslaCoopSteering", "TeslaAOLDisengageOnBrake", "TeslaSpeedSync",
-                              "RemoteStartBootsComma", "HKGRemoteStartBootsComma", "IgnoreIgnitionLine", "TeslaWakeOnCAN"))
+                              "RemoteStartBootsComma", "HKGRemoteStartBootsComma", "IgnoreIgnitionLine", "TeslaWakeOnCAN",
+                              "FiskerBasicCruise", "FiskerACCAutoSpeed", "FiskerACCTerrain", "FiskerAdasAuto", "FiskerLateralType"))
 
 
 def confirmation_question(request):
@@ -16,6 +17,9 @@ def confirmation_question(request):
   from openpilot.starpilot.ui.panda_wake_feature import LABELS
   if request.key in LABELS:
     return f"{verb} {LABELS[request.key][0].lower()}? This changes Panda firmware after the next device restart."
+  if request.key.startswith("Fisker"):
+    from openpilot.starpilot.car.fisker.ui_settings import question
+    return question(request)
   if request.key == "KonaRadarTesting":
     if request.vehicle_fingerprint == "KIA_EV6_2025":
       return f"{verb} the parked Alpha Long startup test? Keep the car in Park and out of READY until the test finishes."

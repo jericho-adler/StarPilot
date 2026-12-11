@@ -6,7 +6,9 @@ static bool panda_ignition_line(void) {
   #ifdef PANDA_IGNORE_IGNITION_LINE
   return false;
   #else
-  return harness_check_ignition();
+  // Fisker Ocean: its harness holds the line high, so the line only counts off a Fisker's bus
+  // (ignition_line_trusted, opendbc/safety/ignition.h); there CAN ignition is the only source
+  return harness_check_ignition() && ignition_line_trusted;
   #endif
 }
 

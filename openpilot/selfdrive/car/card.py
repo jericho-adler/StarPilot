@@ -154,6 +154,7 @@ class Car:
     self.CS_prev = car.CarState.new_message()
     self.initialized_prev = False
     self.ci_initialized = False
+    self.takeover_held = False
 
     self.last_actuators_output = structs.CarControl.Actuators()
 
@@ -293,6 +294,10 @@ class Car:
             self.ioniq6_keepalive.start()
           else:
             self.ioniq6_restore_callbacks = None
+        if cp.brand == 'fisker':
+          # CarState and CarController read these flags when they're built, so before the interface is made
+          from openpilot.starpilot.car.fisker.settings import apply_settings as apply_fisker_settings
+          apply_fisker_settings(cp, self.params)
         cp = startup_preferences.prepare(cp, fingerprints=fingerprints)
         from openpilot.starpilot.car.ford.longitudinal_preferences import prepare_release_long as prepare_ford_release_long
         cp = prepare_ford_release_long(cp, self.params, is_release=is_release, enabled=openpilot_enabled_toggle)
@@ -374,6 +379,23 @@ class Car:
             self.CI.CC.secoc_key = saved_secoc_key
         else:
           cloudlog.warning("Saved SecOC key is invalid")
+
+      # Fisker Ocean: with no stored key, read it once from the ADAS radar over UDS (DID 0xEFF5) while panda is
+      # still in its diagnostic safety mode. The carcontroller still verifies it against the GW sync MAC before
+      # steering, so a wrong key only means no steering.
+      if not self.CP.secOcKeyAvailable and self.CP.brand == "fisker" and controller_available and not REPLAY:
+        from opendbc.car.fisker.secoc_key import recover_secoc_key
+        try:
+          recovered_key = recover_secoc_key(*self.can_callbacks)
+        except Exception:
+          cloudlog.exception("Fisker SecOC key recovery failed")
+          recovered_key = None
+        if recovered_key is not None and len(recovered_key) == 16:
+          self.CP.secOcKeyAvailable = True
+          self.CI.CS.secoc_key = recovered_key
+          self.CI.CC.secoc_key = recovered_key
+          self.params.put("SecOCKey", recovered_key.hex(), block=True)
+          cloudlog.warning("Fisker SecOC key recovered from the ADAS radar")
 
     from openpilot.starpilot.car.hyundai.button_migration import migrate_lkas_default
     migrate_lkas_default(self.CP, self.params)
@@ -1699,6 +1721,13 @@ class Car:
           not self.sm.all_alive(['carControl'])):
         self.publish_sendcan([], valid=False)
         return
+      # A car port can keep the panda in pass-through (the car as stock, the comma off the bus) a while longer,
+      # e.g. the Fisker Ocean until its ADAS has finished starting
+      ready_to_take_over = getattr(self.CI, 'ready_to_take_over', None)
+      self.takeover_held = ready_to_take_over is not None and not ready_to_take_over(CS)
+      if self.takeover_held:
+        self.publish_sendcan([], valid=False)
+        return
       mixed = self.vehicle_startup.owner if self.mixed_startup_keepalive() else None
       from opendbc.car.hyundai.g90_startup import G90Startup
       from opendbc.car.hyundai.torque_ev_startup import TorqueEVStartup
@@ -1997,6 +2026,9 @@ class Car:
       self.initial_cruise_speed = self.params.get("InitialCruiseSpeedKph", return_default=True)
       if self.aol_card_intent is not None:
         self.aol_card_intent.settings = read_settings(self.params)
+      if self.CP.brand == "fisker":
+        from openpilot.starpilot.car.fisker.takeover import takeover_torque
+        self.CI.CS.override_torque = takeover_torque(self.params)
       subaru_aol.sync_legacy_card_aol(self)
       now = time.monotonic()
       if now >= next_cruise_read:

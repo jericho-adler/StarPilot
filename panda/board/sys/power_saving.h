@@ -137,7 +137,13 @@ static void enter_stop_mode(void) {
   EXTI->PR1 = (1U << 1) | (1U << 4) | can_exti_line;
 
   // reset if ignition just came on before going to sleep
-  if (harness_check_ignition()) {
+  // Fisker Ocean: the line only counts off a Fisker's bus, whose harness holds it high (opendbc/safety/ignition.h)
+  #ifdef PANDA_IGNORE_IGNITION_LINE
+  const bool line_ignition = harness_check_ignition();
+  #else
+  const bool line_ignition = harness_check_ignition() && ignition_line_trusted;
+  #endif
+  if (line_ignition || ignition_can) {
     NVIC_SystemReset();
   }
 

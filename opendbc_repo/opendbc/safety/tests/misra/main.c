@@ -13,6 +13,9 @@ SAFETY_UNUSED(safety_fwd_hook);
 SAFETY_UNUSED(safety_fwd_packet_hook);
 SAFETY_UNUSED(safety_uses_forward_transform);
 SAFETY_UNUSED(safety_fwd_output_hook);
+SAFETY_UNUSED(safety_has_fwd_modify_hook);
+SAFETY_UNUSED(safety_fwd_modify_hook);
+SAFETY_UNUSED(ignition_line_reset);
 SAFETY_UNUSED(safety_tick);
 SAFETY_UNUSED(set_safety_hooks);
 // Exported to Panda's USB status handler and the native safety test library.
