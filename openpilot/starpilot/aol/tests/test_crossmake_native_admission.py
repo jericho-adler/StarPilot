@@ -12,7 +12,8 @@ from openpilot.starpilot.aol.tests.test_native_observation_admission import rece
 from openpilot.starpilot.aol.tests.test_panda_inventory import NOW, bound_state, sm_for
 from openpilot.starpilot.aol.tests.test_runtime import car_state
 
-BRANDS = ('honda', 'hyundai', 'gm', 'ford', 'mazda', 'tesla', 'toyota', 'subaru', 'nissan', 'chrysler', 'rivian', 'volkswagen', 'volvo')
+BRANDS = ('honda', 'hyundai', 'gm', 'ford', 'mazda', 'tesla', 'toyota', 'subaru', 'nissan', 'chrysler', 'rivian', 'volkswagen', 'volvo',
+          'fisker')
 
 
 def profile(brand):
@@ -38,6 +39,9 @@ def profile(brand):
     elif brand == 'volvo':
       from opendbc.car.volvo.values import CAR
       identity = CAR.VOLVO_V60
+    elif brand == 'fisker':
+      from opendbc.car.fisker.values import CAR
+      identity = CAR.FISKER_OCEAN
     else:
       from opendbc.car.rivian.values import CAR
       identity = CAR.RIVIAN_R1

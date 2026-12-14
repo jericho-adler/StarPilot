@@ -58,7 +58,8 @@ def forward_gear_allowed(cp, gear) -> bool:
   from opendbc.car.subaru.values import CAR as SUBARU_CAR, FROGGER_ANGLE_SIBLINGS
   gears = structs.CarState.GearShifter
   return gear in (gears.drive, gears.sport, gears.low, gears.brake) or (
-    cp.carFingerprint in FROGGER_ANGLE_SIBLINGS | {SUBARU_CAR.SUBARU_LEGACY_2025} and gear == gears.manumatic)
+    cp.carFingerprint in FROGGER_ANGLE_SIBLINGS | {SUBARU_CAR.SUBARU_LEGACY_2025} and gear == gears.manumatic) or (
+    cp.brand == 'fisker' and gear == gears.eco)  # the Ocean's E drives forward like D
 
 
 def subaru_stop_drive_gear(cp, gear, subaru_stop: bool) -> bool:

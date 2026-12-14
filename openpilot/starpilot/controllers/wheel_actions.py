@@ -49,6 +49,10 @@ def button_reported(cp, key):
     return True  # Physical media rows have their separate receiver contract.
   if brand in ('body', 'byd', 'leapmotor', 'mg', 'mock', 'psa', 'rivian', 'subaru'):
     return False
+  if brand == 'fisker':
+    # Only South's long press reaches openpilot as a button of its own (lkas). North/East bring the ACC up, the
+    # car keeps South's short press for its time gap, and there's no cancel button.
+    return key == 'LKASButtonControl'
   if brand == 'toyota':
     from opendbc.car.toyota import legacy_advert_filter, camera_2aa_filter
     from opendbc.car.toyota.values import CAR, ToyotaFlags

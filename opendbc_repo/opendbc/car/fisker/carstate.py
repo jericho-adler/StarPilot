@@ -289,6 +289,10 @@ class CarState(CarStateBase):
 
     # Button state edge detection
     self._prev_button_state = {sig: 0 for sig in BUTTON_SIGNAL_TO_TYPE}
+    # East pressed with the cruise engaged this update: the panda hands it to the ADAS as North (fisker_east_to_cancel),
+    # which cancels the ACC, and Always On Lateral turns steering off with it (openpilot/starpilot/car/fisker/aol.py)
+    self.east_all_off = False
+    self._cruise_enabled_prev = False
 
     # The next turn on the head unit's guided route (adasis.py)
     self.route_turn = RouteTurnTracker()
@@ -570,6 +574,7 @@ class CarState(CarStateBase):
     # toggle; StarPilot has no MADS, so North and East are both mainCruise.)
     mfs = cp_pt.vl["MFS_0x514"]
     button_events = []
+    east_rising = False
     for sig, btype in BUTTON_SIGNAL_TO_TYPE.items():
       cur = int(mfs[sig])
       prev = self._prev_button_state[sig]
@@ -580,8 +585,12 @@ class CarState(CarStateBase):
         button_events.append(structs.CarState.ButtonEvent(pressed=True, type=btype))
       elif not pressed_now and pressed_prev:
         button_events.append(structs.CarState.ButtonEvent(pressed=False, type=btype))
+      if sig == "MFS_RiBtnEast":
+        east_rising = rising
       self._prev_button_state[sig] = cur
     ret.buttonEvents = button_events
+    self.east_all_off = east_rising and self._cruise_enabled_prev
+    self._cruise_enabled_prev = ret.cruiseState.enabled
 
     self._prev_cc_state = cc_state
 

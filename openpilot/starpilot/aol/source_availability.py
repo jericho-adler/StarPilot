@@ -17,7 +17,8 @@ def _forward_gear_allowed(cp, gear) -> bool:
   from opendbc.car.subaru.values import CAR as SUBARU_CAR, FROGGER_ANGLE_SIBLINGS
   gears = car.CarState.GearShifter
   return gear in (gears.drive, gears.sport, gears.low, gears.brake) or (
-    cp.carFingerprint in FROGGER_ANGLE_SIBLINGS | {SUBARU_CAR.SUBARU_LEGACY_2025} and gear == gears.manumatic)
+    cp.carFingerprint in FROGGER_ANGLE_SIBLINGS | {SUBARU_CAR.SUBARU_LEGACY_2025} and gear == gears.manumatic) or (
+    cp.brand == 'fisker' and gear == gears.eco)  # the Ocean's E drives forward like D
 
 
 def stock_lateral_role(self, CS, native, intent=None, *, allow_independent_cancel=False, allow_independent_brake=False,

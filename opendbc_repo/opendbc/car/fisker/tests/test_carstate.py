@@ -218,6 +218,24 @@ class TestCarstate(unittest.TestCase):
     main = structs.CarState.ButtonEvent.Type.mainCruise
     assert events == [(main, True), (main, False)]
 
+  @parameterized("acc_state,sig,all_off", [(3, "MFS_RiBtnEast", True), (5, "MFS_RiBtnEast", True),
+                                           (2, "MFS_RiBtnEast", False), (3, "MFS_RiBtnNorth", False)])
+  def test_east_while_engaged_is_all_off(self, acc_state, sig, all_off):
+    # Panda hands East to the ADAS as North while the cruise is engaged, which cancels it: Always On Lateral reads
+    # east_all_off to turn steering off too. Only on the press's first update, and North only cancels the ACC.
+    CS, parsers, packer = make_carstate()
+    acc = packer.make_can_msg("ADAS_0x313", CANBUS.cam, {"ADAS_Sts_ACC_ICC": acc_state})
+
+    seen = []
+    for v in (0, 0, 1, 1, 0):
+      msg = packer.make_can_msg("MFS_0x514", CANBUS.pt, {sig: v})
+      for cp in parsers.values():
+        cp.update([(0, [msg, acc])])
+      CS.update(parsers)
+      seen.append(CS.east_all_off)
+
+    assert seen == [False, False, all_off, False, False]
+
   def test_cancel_failure_blip_is_not_a_fault(self):
     # North (cancel) while ACC is active: 3 -> 8 -> 10 for one or two 0x313 frames -> 2.
     # Seen on every cancel on-vehicle; it must not raise accFaulted or drop available (Always On Lateral).

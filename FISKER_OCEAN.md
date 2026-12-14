@@ -13,6 +13,7 @@ builds, but nothing here has run on a car. Treat the first drives as bring-up dr
 | Car port | `opendbc_repo/opendbc/car/fisker/` | `FISKER_OCEAN`: angle steering, SecOC candidate handover, ICC_0x52A/0x35B relays, MRR radar tracks on bus 1, BSM, ADASIS route turns (parsed, not yet used) |
 | DBCs | `opendbc_repo/opendbc/dbc/fisker_ocean_{adas,mrr}.dbc` | |
 | Panda safety | `opendbc_repo/opendbc/safety/modes/fisker.h` | `SAFETY_FISKER` = **41** here (39 is `teslaPreap` in StarPilot). Uses the new `fwd_modify` hook |
+| Always On Lateral | `openpilot/starpilot/car/fisker/aol.py`, `opendbc_repo/opendbc/safety/modes/fisker_aol.h`, `openpilot/starpilot/car/fisker/aol_policy.h` | Host adapter, panda policy, and the profile compiled into the rebuilt `pandad` |
 | Panda firmware | `panda/board/drivers/fdcan.h`, `panda/board/obj/*.bin.signed` | `fwd_modify` in the CAN FD forward path, rebuilt for every firmware variant |
 | Ignition | `opendbc_repo/opendbc/safety/ignition.h` | CAN ignition from `BCM_0x333.BCM_PwrMod == Run`, harness line ignored on a Fisker's bus |
 | Settings | `opendbc_repo/opendbc/car/fisker/settings.py`, `openpilot/starpilot/car/fisker/` | Params into `CarParams.flags` and the safety param at car start |
@@ -32,9 +33,30 @@ StarPilot has no MADS, so engagement is StarPilot's:
   holds the set speed and won't slow for traffic.
 - While StarPilot isn't steering, the OEM lane keeping passes through untouched.
 
-**Always On Lateral is not available on the Ocean yet.** StarPilot's AOL needs a vehicle adapter, a native panda
-policy and the car's safety profile compiled into `pandad`, which is a prebuilt binary on this branch. The safety
-mode already gates steering on `lateral_controls_allowed()`, so an AOL policy can plug in later.
+## Always On Lateral
+
+*Always On Lateral* (StarPilot's setting, on by default) keeps steering on without the cruise. The Ocean has no
+lane-keeping switch, and an Ocean without ACC coded has no ACC main, so steering doesn't follow a main switch. You arm
+it, the way sunnypilot's MADS worked:
+
+- **RiBtnSouth long press** turns steering on, with or without the ACC (an Ocean without ACC coded included), and the
+  next long press turns it off. With the ACC engaged, a long press pauses steering until the next one.
+- **Engaging the ACC** (North, East or the left roller) turns steering on too, and it stays on once the ACC ends:
+  braking or North cancels only the ACC.
+- **East while engaged** is still "all off": it cancels the ACC and turns steering off.
+- Steering only runs in D, E or S. R, P or N pause it, and it picks up again back in a forward gear.
+- In Wheel Controls only the LKAS button is offered: North and East are the car's ACC buttons, the car keeps South's
+  short press for its time gap, and there's no cancel button.
+
+The panda enforces it (`fisker_aol.h`): it grants a steering session only for a South long press it saw itself, or a
+cruise engagement while StarPilot steers, and only in a fresh forward gear. A press StarPilot doesn't claim within a
+second lapses, and a session ends when StarPilot stops asking (heartbeat or request lost), on bad CAN or a relay fault.
+StarPilot's request can only narrow what the panda grants. So anything that drops the session (bad CAN, a process or
+communication fault, the panda restarting) turns steering off for good: long-press South again. A pause (brake below
+the pause speed, R/P/N, a South long press while the ACC is engaged) keeps it.
+
+AOL needs this branch's rebuilt `pandad` and panda firmware. The device flashes the panda on the first start after the
+update.
 
 ## Settings (Vehicle settings, parked, apply at the next start)
 
@@ -71,7 +93,11 @@ with a wrong key the port never steers.
 2. `carParams.carFingerprint == FISKER_OCEAN`, `safetyModel == fisker`, no `controlsMismatch` or `canError`.
 3. The SecOC key is verified (above).
 4. Engage on cruise, at low speed on a straight road. Watch for "ADAS error" on the cluster.
-5. Disengage with the brake, then with North and East: the OEM lane keeping comes back with no cluster fault.
+5. With Always On Lateral off: disengage with the brake, then with North and East. The OEM lane keeping comes back
+   with no cluster fault.
+6. With Always On Lateral on, at low speed on a straight road: a South long press steers without the cruise, and the
+   next one hands back to the OEM lane keeping with no cluster fault. Engage the ACC, then brake: steering stays.
+   East while engaged turns everything off. Shift to R and back to D: steering pauses, then resumes.
 
 ## Developer notes
 
@@ -81,5 +107,14 @@ with a wrong key the port never steers.
   like the tree's other builds. Rebuild after any change under `opendbc_repo/opendbc/safety` or `panda/board`.
 - `openpilot/common/libparams_c.so` and `libcommon.a` were rebuilt for aarch64 (Ubuntu clang 18.1.3, GCC 13
   libstdc++, the same toolchain as the shipped build) for the new `Fisker*` keys in `params_keys.h`.
-- Tests: `opendbc/car/fisker/tests`, `opendbc/safety/tests/test_fisker*.py`, `test_car_interfaces -k FISKER`,
-  `openpilot/starpilot/car/fisker/tests`.
+- `openpilot/selfdrive/pandad/pandad` and `pandad.o` were rebuilt for aarch64 to add `FISKER_AOL_PROFILE`:
+  `pandad.cc` compiled with Ubuntu clang 18.1.3 (`--target=aarch64-linux-gnu`, SConstruct's device flags), then
+  linked against the tree's `main.o`, `panda_safety.o`, `libpanda.a`, `libcommon.a`, `libsocketmaster.a`,
+  `libmsgq.a`, the `comma-deps-capnproto` 1.0.1 and `comma-deps-json11` aarch64 wheels, and the system libusb.
+  The unmodified `pandad.cc` compiles to the same code as the shipped `pandad.o` with this toolchain, and the new
+  binary needs the same libraries and symbol versions as the shipped one.
+- The AOL profile accepts every safety param the Fisker settings make. `fisker_aol_param` (`aol_policy.h`) and
+  `native_param_supported` (`aol.py`) must stay in step with `FiskerSafetyFlags`/`FiskerSafetyMeta`.
+- Tests: `opendbc/car/fisker/tests`, `opendbc/safety/tests/test_fisker*.py` (AOL: `test_fisker_aol.py`),
+  `test_car_interfaces -k FISKER`, `openpilot/starpilot/car/fisker/tests` (AOL: `test_aol.py`),
+  `openpilot/starpilot/aol/tests`, and `openpilot/selfdrive/pandad/tests/test_aol_protocol.cc`.

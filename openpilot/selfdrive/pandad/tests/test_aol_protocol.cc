@@ -1,6 +1,7 @@
 #include "openpilot/starpilot/car/ford/aol_policy.h"
 #include "openpilot/starpilot/car/nissan/aol_policy.h"
 #include "openpilot/starpilot/car/volvo/aol_policy.h"
+#include "openpilot/starpilot/car/fisker/aol_policy.h"
 #include "selfdrive/pandad/aol_protocol.h"
 #include "openpilot/starpilot/car/honda/aol_policy.h"
 #include "openpilot/starpilot/car/mazda/aol_policy.h"
@@ -29,7 +30,7 @@ constexpr AolSafetyProfile TEST_PROFILES[] = {
   {TEST_MODE, test_param, false}, {TEST_ALT_MODE, test_alt_param, false},
 };
 const AolProfileRegistry TEST_REGISTRY{TEST_PROFILES, std::size(TEST_PROFILES)};
-constexpr AolSafetyProfile VEHICLE_PROFILES[] = {HONDA_AOL_PROFILE, HONDA_STOCK_AOL_PROFILE, HONDA_NIDEC_AOL_PROFILE, HYUNDAI_AOL_PROFILE, HYUNDAI_CLASSIC_AOL_PROFILE, HYUNDAI_LEGACY_AOL_PROFILE, GM_AOL_PROFILE, FORD_AOL_PROFILE, MAZDA_AOL_PROFILE, CHRYSLER_AOL_PROFILE, TESLA_PREAP_AOL_PROFILE, TESLA_SCREEN_AOL_PROFILE, TOYOTA_AOL_PROFILE, NISSAN_AOL_PROFILE, VOLKSWAGEN_STOCK_AOL_PROFILE, VOLKSWAGEN_LONG_AOL_PROFILE, VOLKSWAGEN_MEB_AOL_PROFILE, SUBARU_AOL_PROFILE, VOLVO_AOL_PROFILE};
+constexpr AolSafetyProfile VEHICLE_PROFILES[] = {HONDA_AOL_PROFILE, HONDA_STOCK_AOL_PROFILE, HONDA_NIDEC_AOL_PROFILE, HYUNDAI_AOL_PROFILE, HYUNDAI_CLASSIC_AOL_PROFILE, HYUNDAI_LEGACY_AOL_PROFILE, GM_AOL_PROFILE, FORD_AOL_PROFILE, MAZDA_AOL_PROFILE, CHRYSLER_AOL_PROFILE, TESLA_PREAP_AOL_PROFILE, TESLA_SCREEN_AOL_PROFILE, TOYOTA_AOL_PROFILE, NISSAN_AOL_PROFILE, VOLKSWAGEN_STOCK_AOL_PROFILE, VOLKSWAGEN_LONG_AOL_PROFILE, VOLKSWAGEN_MEB_AOL_PROFILE, SUBARU_AOL_PROFILE, VOLVO_AOL_PROFILE, FISKER_AOL_PROFILE};
 const AolProfileRegistry VEHICLE_REGISTRY{VEHICLE_PROFILES, std::size(VEHICLE_PROFILES)};
 
 aol_safety_health_t status(uint8_t request = 0U, uint8_t permission = 0U) {
@@ -200,6 +201,26 @@ int main() {
     nissan.capability_flags = 0U;
     assert(!aol_capable(nissan, 14U, VEHICLE_REGISTRY));
     assert(!aol_runtime_enabled(false, nissan, VEHICLE_REGISTRY));
+  }
+
+  // Fisker Ocean: every word its settings make (SecOC on, never long with stop assist, side 0-2, country 0-234).
+  for (uint32_t word = 0U; word <= 65535U; ++word) {
+    const bool expected = ((word & 0x2U) != 0U) && ((word & 0x5U) != 0x5U) && (((word >> 6) & 0x3U) != 0x3U) &&
+                          ((word >> 8) <= 234U);
+    auto fisker = status();
+    fisker.safety_mode = 41U;
+    fisker.safety_param = static_cast<uint16_t>(word);
+    assert(aol_capable(fisker, 41U, VEHICLE_REGISTRY) == expected);
+    assert(aol_runtime_enabled(false, fisker, VEHICLE_REGISTRY) == expected);
+    assert(!aol_capable(fisker, 36U, VEHICLE_REGISTRY));
+    fisker.capability_flags = 0U;
+    assert(!aol_capable(fisker, 41U, VEHICLE_REGISTRY));
+  }
+  for (const uint16_t word : {0x0002U, 0x0003U, 0x0006U, 0x000AU, 0x00B2U, 0xEA9AU, 0xEAABU}) {
+    assert(fisker_aol_param(word));
+  }
+  for (const uint16_t word : {0x0000U, 0x0001U, 0x0007U, 0x00C2U, 0xEB02U, 0xFF02U}) {
+    assert(!fisker_aol_param(word));
   }
 
   // Exact stock and guarded Hybrid Chrysler words, with every other word denied.

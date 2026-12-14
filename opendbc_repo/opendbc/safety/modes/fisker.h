@@ -2,6 +2,7 @@
 #define SAFETY_MODES_FISKER_H
 
 #include "opendbc/safety/declarations.h"
+#include "opendbc/safety/modes/fisker_aol.h"
 
 // Fisker Ocean — angle steering control, AUTOSAR "Short SecOC" on the
 // actuator commands. Panda enforces signal-level bounds and rate limits; it does
@@ -228,8 +229,9 @@ static bool fisker_cc_engaged(int cc_state, bool adas) {
   return engaged;
 }
 
-// ACC main on: Standby (2) or any engaged state, the analogue of a main switch. Only Always On
-// Lateral reads it in StarPilot's safety (fisker_aol_permission).
+// ACC main on: Standby (2) or any engaged state, the analogue of a main switch. Kept up to date for
+// StarPilot's shared safety state; Always On Lateral doesn't use it (fisker_aol.h): an Ocean without
+// ACC coded never has an ACC main.
 static bool fisker_cc_main_on(int cc_state, bool adas) {
   return (cc_state == 2) || fisker_cc_engaged(cc_state, adas);
 }
@@ -574,25 +576,24 @@ static uint16_t fisker_meta_country = 0U;      // ISO 3166-1 numeric; 0 = pass t
 // an index into this table (1-based; 0 = as the ICC sends). Every country of the borders the host's FiskerAdasAuto
 // looks up is in it. Mirrors opendbc/car/fisker/values.py FISKER_META_COUNTRIES, in the same order.
 #define FISKER_META_COUNTRIES_LEN 234U
-static const uint16_t fisker_meta_countries[FISKER_META_COUNTRIES_LEN] = {
-  4U, 8U, 12U, 16U, 20U, 24U, 28U, 31U, 32U, 36U, 40U, 44U, 48U, 50U, 51U, 52U,
-  56U, 60U, 64U, 68U, 70U, 72U, 76U, 84U, 86U, 90U, 92U, 96U, 100U, 104U, 108U, 112U,
-  116U, 120U, 124U, 132U, 136U, 140U, 144U, 148U, 152U, 156U, 158U, 170U, 174U, 178U, 180U, 184U,
-  188U, 191U, 192U, 196U, 203U, 204U, 208U, 212U, 214U, 218U, 222U, 226U, 231U, 232U, 233U, 234U,
-  238U, 239U, 242U, 246U, 248U, 250U, 258U, 260U, 262U, 266U, 268U, 270U, 275U, 276U, 288U, 296U,
-  300U, 304U, 308U, 316U, 320U, 324U, 328U, 332U, 334U, 336U, 340U, 344U, 348U, 352U, 356U, 360U,
-  364U, 368U, 372U, 376U, 380U, 384U, 388U, 392U, 398U, 400U, 404U, 408U, 410U, 414U, 417U, 418U,
-  422U, 426U, 428U, 430U, 434U, 438U, 440U, 442U, 446U, 450U, 454U, 458U, 462U, 466U, 470U, 478U,
-  480U, 484U, 492U, 496U, 498U, 499U, 500U, 504U, 508U, 512U, 516U, 520U, 524U, 528U, 531U, 533U,
-  534U, 540U, 548U, 554U, 558U, 562U, 566U, 570U, 574U, 578U, 580U, 583U, 584U, 585U, 586U, 591U,
-  598U, 600U, 604U, 608U, 612U, 616U, 620U, 624U, 626U, 630U, 634U, 642U, 643U, 646U, 652U, 654U,
-  659U, 660U, 662U, 663U, 666U, 670U, 674U, 678U, 682U, 686U, 688U, 690U, 694U, 702U, 703U, 704U,
-  705U, 706U, 710U, 716U, 724U, 728U, 729U, 732U, 740U, 748U, 752U, 756U, 760U, 762U, 764U, 768U,
-  776U, 780U, 784U, 788U, 792U, 795U, 796U, 800U, 804U, 807U, 818U, 826U, 831U, 832U, 833U, 834U,
-  840U, 850U, 854U, 858U, 860U, 862U, 876U, 882U, 887U, 894U,
-};
-
 static uint16_t fisker_meta_country_code(uint8_t index) {
+  static const uint16_t fisker_meta_countries[FISKER_META_COUNTRIES_LEN] = {
+    4U, 8U, 12U, 16U, 20U, 24U, 28U, 31U, 32U, 36U, 40U, 44U, 48U, 50U, 51U, 52U,
+    56U, 60U, 64U, 68U, 70U, 72U, 76U, 84U, 86U, 90U, 92U, 96U, 100U, 104U, 108U, 112U,
+    116U, 120U, 124U, 132U, 136U, 140U, 144U, 148U, 152U, 156U, 158U, 170U, 174U, 178U, 180U, 184U,
+    188U, 191U, 192U, 196U, 203U, 204U, 208U, 212U, 214U, 218U, 222U, 226U, 231U, 232U, 233U, 234U,
+    238U, 239U, 242U, 246U, 248U, 250U, 258U, 260U, 262U, 266U, 268U, 270U, 275U, 276U, 288U, 296U,
+    300U, 304U, 308U, 316U, 320U, 324U, 328U, 332U, 334U, 336U, 340U, 344U, 348U, 352U, 356U, 360U,
+    364U, 368U, 372U, 376U, 380U, 384U, 388U, 392U, 398U, 400U, 404U, 408U, 410U, 414U, 417U, 418U,
+    422U, 426U, 428U, 430U, 434U, 438U, 440U, 442U, 446U, 450U, 454U, 458U, 462U, 466U, 470U, 478U,
+    480U, 484U, 492U, 496U, 498U, 499U, 500U, 504U, 508U, 512U, 516U, 520U, 524U, 528U, 531U, 533U,
+    534U, 540U, 548U, 554U, 558U, 562U, 566U, 570U, 574U, 578U, 580U, 583U, 584U, 585U, 586U, 591U,
+    598U, 600U, 604U, 608U, 612U, 616U, 620U, 624U, 626U, 630U, 634U, 642U, 643U, 646U, 652U, 654U,
+    659U, 660U, 662U, 663U, 666U, 670U, 674U, 678U, 682U, 686U, 688U, 690U, 694U, 702U, 703U, 704U,
+    705U, 706U, 710U, 716U, 724U, 728U, 729U, 732U, 740U, 748U, 752U, 756U, 760U, 762U, 764U, 768U,
+    776U, 780U, 784U, 788U, 792U, 795U, 796U, 800U, 804U, 807U, 818U, 826U, 831U, 832U, 833U, 834U,
+    840U, 850U, 854U, 858U, 860U, 862U, 876U, 882U, 887U, 894U,
+  };
   uint16_t code = 0U;
   if ((index > 0U) && (index <= FISKER_META_COUNTRIES_LEN)) {
     code = fisker_meta_countries[index - 1U];
@@ -679,6 +680,10 @@ static void fisker_rx_hook(const CANPacket_t *msg) {
       fisker_update_cruise();
     }
 
+    // MFS_0x514: a long press of RiBtnSouth is the Always On Lateral gesture (fisker_aol.h)
+    if (msg->addr == 0x514U) {
+      fisker_aol_observe_buttons(msg);
+    }
   }
 
   // ADAS_0x313 lives on bus 2 (cam side). We read cruise-engaged state from the
@@ -695,7 +700,7 @@ static void fisker_rx_hook(const CANPacket_t *msg) {
   // Treat every state where the ACC controller is commanding the car as engaged:
   // Active(3), Override(4), and the three Standstill_* holds (5, 6, 11).
   //
-  // acc_main_on (Standby or engaged, fisker_update_cruise) only feeds Always On Lateral's permission.
+  // acc_main_on (Standby or engaged) is set by fisker_update_cruise; Always On Lateral doesn't read it.
   if (msg->bus == 2U) {
     if (msg->addr == 0x313U) {
       fisker_adas_cc_state = msg->data[4] & 0x0FU;
@@ -835,6 +840,7 @@ static bool fisker_fwd_modify(CANPacket_t *to_send) {
     uint8_t gear = to_send->data[3] & 0x0FU;
     fisker_gear_forward = (gear == 4U) || (gear == 6U) || (gear == 7U);
     fisker_update_acc_fault_filter();
+    fisker_aol_observe_gear(to_send);
   }
   if ((to_send->addr == 0x317U) && (to_send->bus == 2U)) {
     fisker_filter_dash_warnings(to_send);
@@ -972,6 +978,19 @@ static safety_config fisker_init(uint16_t param) {
   fisker_accel_last_sub_ts = 0U;
   fisker_accel_sub_seen = false;
   fisker_vcu_cc_state = 0;
+
+  // Always On Lateral: only with card's AOL profile mark (openpilot/starpilot/car/fisker/aol.py)
+  fisker_aol_reset();
+  fisker_aol_enabled = (unsigned int)alternative_experience == 32U;
+  if (fisker_aol_enabled) {
+    static const AolSafetyPolicy fisker_aol_policy = {
+      .reset = fisker_aol_reset,
+      .request_mask = fisker_aol_request,
+      .permission_mask = fisker_aol_permission,
+      .rx_invalid = fisker_aol_rx_invalid,
+    };
+    aol_policy = &fisker_aol_policy;
+  }
 
   // Initialize the ICC relay tracker. Seeding to "now" opens its window immediately so
   // the OEM's first bus-0 frame can't race openpilot's spoof — openpilot is already
